@@ -81,3 +81,9 @@ clean:
 	rm -f $(TARGET)
 ```
 See [test-make](test-make) and [test-cmake](test-cmake) for sample projects.
+
+## Contributing
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## License
+virt-pack is released into the public domain under the Unlicense. See [LICENSE](LICENSE).
