@@ -3,29 +3,63 @@ virt-pack is a tool that uses [bear](https://github.com/rizsotto/Bear) to interc
 
 **Note:** This tool only supports dependencies using pkg-config.
 
+## Supported systems
+virt-pack works with the apt and xbps package managers.
+
+| System | Status |
+|---|---|
+| Ubuntu 24.04 | Tested |
+| Other Ubuntu versions, Debian, Linux Mint and other apt systems | Should work, not tested yet |
+| Void Linux | Tested with the real xbps tools and a small test repository, not yet on a full Void system |
+| Fedora, Arch, openSUSE, Alpine | Not supported yet |
+
 ## Installation
-This version of virt-pack currently only supports apt and xbps package managers as it uses the package manager specific tools to install missing libraries.
-Since the tool uses [bear](https://github.com/rizsotto/Bear) and [fzf] (https://github.com/junegunn/fzf), so install them via your respective package managers.
+First install the tools that virt-pack needs.
+
+Ubuntu and Debian:
+```
+sudo apt update
+sudo apt install git gcc make pkg-config bear jq fzf apt-file
+```
+
+Void Linux:
+```
+sudo xbps-install -S git gcc make pkg-config Bear jq fzf xtools
+```
+
+Then build and install virt-pack:
 ```
 git clone https://github.com/mdgspace/virt-pack
 cd virt-pack
 sudo make install
 ```
+To install it somewhere other than `/usr/local`, run `make clean` and pass `PREFIX`, for example `sudo make install PREFIX=/opt/virt-pack`.
+
+The first run downloads an index of all packages. On Ubuntu this is about 250 MB.
 
 ## How to use
-Then, move into your project directory with dependencies (should be calls to pkg-config) and run the following command:
+Move into your project folder and run your build command through virt-pack:
 ```
 virt-pack -- build_command
 ```
+For example `virt-pack -- make` or `virt-pack -- cmake -B build`.
 
-Keep in mind that the dependencies(should be calls to pkg-config) should be included in the Makefile / CmakeLists.txt. An example Makefile is provided below.
-For more options you can pass `--help` parameter. 
+virt-pack runs the build, sees which libraries it asks pkg-config for, and installs the packages that provide them. If the build failed, it runs the build again with the new libraries, until the build works or there is nothing left to install. If more than one package provides a library, you choose one from a list.
 
-To remove the installed packages when you don't need them anymore, run the following command:
+If the project is already built, clean it first. Otherwise the build does not call pkg-config and virt-pack has nothing to look at.
+
+To see what was installed for a project, run this in its folder:
+```
+virt-pack --info
+```
+
+To remove the installed packages when you don't need them anymore, run this in the same folder:
 ```
 virt-pack --remove
 ```
-This will only remove the packages that were installed using virt-pack. The libraries that you had before will not be removed.
+This only removes packages that virt-pack installed and that nothing else needs. The libraries that you had before stay.
+
+For more options pass `--help`.
 
 ## Example
 
@@ -46,4 +80,4 @@ $(TARGET): main.c
 clean:
 	rm -f $(TARGET)
 ```
-See the [test/Makefile](test/Makefile) for a sample project that uses virt-pack.
+See [test-make](test-make) and [test-cmake](test-cmake) for sample projects.

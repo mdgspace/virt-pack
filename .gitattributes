@@ -1,0 +1,2 @@
+# The scripts do not run with Windows line endings.
+* text=auto eol=lf
