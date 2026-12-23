@@ -9,9 +9,10 @@ Please take a moment to read through these guidelines to keep things smooth.
 
 1. **Fork** the repository and **clone** it locally.
 2. Install dependencies:
-- [Bear](https://github.com/rizsotto/Bear)
-- libjansson
+- [Bear](https://github.com/rizsotto/Bear), version 3 or 4
+- [jq](https://github.com/jqlang/jq)
 - [fzf](https://github.com/junegunn/fzf)
+- `apt-file` on Ubuntu and Debian, or `xtools` on Void Linux
 3. Run tests to confirm everything works:
 ```sh
 cd test-make
@@ -39,7 +40,7 @@ virt-pack --remove
 cd test-make
 make clean
 virt-pack -- make
-virt-pack --show
+virt-pack --info
 virt-pack --remove
 ```
 4. Commit with a meaningful message:

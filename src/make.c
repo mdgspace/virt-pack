@@ -2,56 +2,102 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#include <fcntl.h>
-#include <stdbool.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+
 #include "commands.h"
-#define PATH_MAX 4096
 
-char *join_args(int argc, char *argv[]);
-void bear_intercept(int argc, char *argv[])
+/* Run a program without a shell, so that arguments arrive unchanged. */
+static int run(char *const argv[])
 {
-    printf("Intercepting using bear...\n");
-
-    char cmd[1024] = SCRIPTDIR "/bear-intercept.sh ";
-    for (int i = 0; i < argc; i++) {
-        strlcat(cmd, argv[i], sizeof(cmd));
-        if (i < argc - 1) {
-            strlcat(cmd, " ", sizeof(cmd));
-        }
+    fflush(NULL);
+    pid_t pid = fork();
+    if (pid < 0) {
+        perror("[ERROR] fork");
+        return 1;
+    }
+    if (pid == 0) {
+        execvp(argv[0], argv);
+        fprintf(stderr, "[ERROR] Could not run ");
+        perror(argv[0]);
+        _exit(127);
     }
 
-    printf("Running: %s\n",cmd);
-    int ret = system(cmd);
-    if (ret != 0)
-    {
-        fprintf(stderr, "[ERROR] Failed to run bear intercept command\n");
-        return;
+    int status;
+    if (waitpid(pid, &status, 0) < 0) {
+        perror("[ERROR] waitpid");
+        return 1;
+    }
+    return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
+}
+
+static int run_script(const char *pkgmgr, const char *action)
+{
+    char path[1024];
+    snprintf(path, sizeof(path), SCRIPTDIR "/%s-%s.sh", pkgmgr, action);
+    char *argv[] = { path, NULL };
+    return run(argv);
+}
+
+/* Build, install what is missing, and repeat while a failed build makes progress. */
+static int build_and_install(char *intercept[], const char *list, const char *pkgmgr)
+{
+    for (;;) {
+        int build = run(intercept);
+        if (access(list, F_OK) != 0)
+            return build ? build : 1;
+
+        int install = run_script(pkgmgr, "install");
+        if (install == INSTALL_NOTHING_NEW) {
+            if (build != 0)
+                fprintf(stderr, "[ERROR] The build failed, but not because of a library that virt-pack can install.\n");
+            return build;
+        }
+        if (install != 0 && install != INSTALL_SOME_MISSING)
+            return install;
+        if (build == 0)
+            return install == 0 ? 0 : 1;
+
+        printf("\nThe build had failed. Running it again with the new libraries.\n");
     }
 }
 
-int handle_make(int argc, char *argv[], const char *pkgmgr)
+int handle_make(char *argv[], const char *pkgmgr)
 {
-    bear_intercept(argc, argv);
-    // parser_main();
+    int argc = 0;
+    while (argv[argc])
+        argc++;
 
-    char installer[1024];
-    snprintf(installer, 1024, SCRIPTDIR "/%s-install.sh", pkgmgr);
-	execl(installer, "installer", (char*)NULL);
+    char dir[] = "/tmp/virt-pack.XXXXXX";
+    if (!mkdtemp(dir)) {
+        perror("[ERROR] Could not create a temporary folder");
+        return 1;
+    }
+    setenv("VIRT_PACK_TMP", dir, 1);
 
-    return 0;
+    char list[sizeof(dir) + 16];
+    snprintf(list, sizeof(list), "%s/packages.txt", dir);
+
+    int ret = 1;
+    char **intercept = calloc(argc + 2, sizeof(char *));
+    if (intercept) {
+        intercept[0] = SCRIPTDIR "/bear-intercept.sh";
+        memcpy(&intercept[1], argv, argc * sizeof(char *));
+        ret = build_and_install(intercept, list, pkgmgr);
+        free(intercept);
+    }
+
+    char *cleanup[] = { "rm", "-rf", dir, NULL };
+    run(cleanup);
+    return ret;
 }
 
 int handle_remove(const char *pkgmgr)
 {
-    char uninstaller[256];
-    snprintf(uninstaller, 256, SCRIPTDIR "/%s-uninstall.sh", pkgmgr);
-    execl(uninstaller, "uninstaller", (char *)NULL);
-    return 0;
+    return run_script(pkgmgr, "uninstall");
 }
 
-int info_package(const char *pkgmgr) {
-    char info[256];
-    snprintf(info, 256, SCRIPTDIR "/%s-info.sh", pkgmgr);
-    execl(info, "info", (char *)NULL);
-    return 0;
+int info_package(const char *pkgmgr)
+{
+    return run_script(pkgmgr, "info");
 }
