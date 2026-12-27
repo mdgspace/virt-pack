@@ -1,17 +1,14 @@
 #ifndef COMMANDS_H
 #define COMMANDS_H
 
-#define VIRT_PACK_LOCAL_DIR_PATH ".local/share/virt-pack"
-#define PATH_MAX 4096
-
 #define SCRIPTDIR PREFIX "/share/virt-pack/scripts"
 
-enum pkg_manager {
-    NONE, APT, XBPS
-};
+/* Exit codes of the install scripts, see scripts/common.sh */
+#define INSTALL_NOTHING_NEW 10
+#define INSTALL_SOME_MISSING 11
 
-int handle_make(int argc, char *argv[], const char *);
-int handle_remove(const char *);
-int info_package(const char *);
+int handle_make(char *argv[], const char *pkgmgr);
+int handle_remove(const char *pkgmgr);
+int info_package(const char *pkgmgr);
 
 #endif

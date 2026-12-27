@@ -1,3 +1,4 @@
-#!/bin/sh
-pkgname=$(echo $PWD | sed 's/\//_/g')
-XBPS_HOSTDIR=~/.local/share/virt-pack/xbps/hostdir xq $pkgname
+#!/bin/bash
+. "$(dirname "$0")/xbps-common.sh"
+
+xbps-query "$(xbps_name)" || die "virt-pack has not installed anything for this folder"

@@ -1,10 +1,11 @@
 data/
 test-nopush/
 
-.o
-.out
-.exe
-.log
+*.o
+*.out
+*.exe
+*.log
+/virt-pack
 
 .vscode/
 

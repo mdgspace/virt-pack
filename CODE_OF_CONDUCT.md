@@ -29,3 +29,7 @@ Admins are empowered to remove, edit, or reject contributions (e.g., comments, c
 ## Scope
 
 This Code of Conduct applies across all community spaces and when an individual is officially representing the community in public forums.
+
+## Reporting
+
+To report a problem, write to mdg@iitr.ac.in . Reports are kept private.
