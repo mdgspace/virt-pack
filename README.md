@@ -86,4 +86,4 @@ See [test-make](test-make) and [test-cmake](test-cmake) for sample projects.
 Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
-virt-pack is released into the public domain under the Unlicense. See [LICENSE](LICENSE).
+virt-pack is released under the MIT License. See [LICENSE](LICENSE).
